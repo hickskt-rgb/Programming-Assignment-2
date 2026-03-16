@@ -1,71 +1,73 @@
 // Kamarre Hicks
-
-import java.util.*;
-import java.io.*;
-
+import java.util.Scanner;
+ 
 public class CMSC401_A2 {
-
-    // Partition array around a pivot (like QuickSort), returns pivot's final index
-    static int partition(int[] arr, int left, int right) {
-        // Use median-of-three to pick a good pivot and reduce worst-case chance
-        int mid = left + (right - left) / 2;
-        // Sort left, mid, right then use mid as pivot
-        if (arr[left] > arr[mid])  { int t = arr[left]; arr[left] = arr[mid]; arr[mid] = t; }
-        if (arr[left] > arr[right]){ int t = arr[left]; arr[left] = arr[right]; arr[right] = t; }
-        if (arr[mid]  > arr[right]){ int t = arr[mid];  arr[mid] = arr[right]; arr[right] = t; }
-
-        int pivot = arr[mid];
-
-        // Move pivot out of the way to second-to-last position
-        int t = arr[mid]; arr[mid] = arr[right - 1]; arr[right - 1] = t;
-        int pivotPos = right - 1;
-
-        int i = left, j = right - 1;
-        while (true) {
-            while (arr[++i] < pivot);
-            while (arr[--j] > pivot);
-            if (i >= j) break;
-            int tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+ 
+    /**
+     * Partitions the subarray arr[lo..hi] around a pivot chosen as arr[hi].
+     * Elements less than pivot go left, greater go right.
+     * Returns the final index of the pivot.
+     */
+    static int partition(int[] arr, int lo, int hi) {
+        int pivot = arr[hi];
+        int i = lo - 1;
+ 
+        for (int j = lo; j < hi; j++) {
+            if (arr[j] <= pivot) {
+                i++;
+                int tmp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = tmp;
+            }
         }
-        // Restore pivot
-        int tmp = arr[i]; arr[i] = arr[pivotPos]; arr[pivotPos] = tmp;
-        return i;
+        // Place pivot in its correct position
+        int tmp = arr[i + 1];
+        arr[i + 1] = arr[hi];
+        arr[hi] = tmp;
+ 
+        return i + 1;
     }
-
-    // QuickSelect: find the k-th smallest element (0-indexed) in arr[left..right]
-    static int quickSelect(int[] arr, int left, int right, int k) {
-        if (left == right) return arr[left];
-
-        // Fall back to simple partition for tiny subarrays
-        if (right - left < 3) {
-            Arrays.sort(arr, left, right + 1); // tiny range, negligible cost
-            return arr[k];
-        }
-
-        int pivotIndex = partition(arr, left, right);
-
-        if (k == pivotIndex) {
+ 
+    /**
+     * Quickselect: finds the k-th smallest element (0-indexed) in arr[lo..hi]
+     * in O(n) average time without full sorting.
+     */
+    static int quickselect(int[] arr, int lo, int hi, int k) {
+        if (lo == hi) return arr[lo];
+ 
+        // Use median-of-three pivot to reduce worst-case likelihood
+        int mid = lo + (hi - lo) / 2;
+        // Sort lo, mid, hi by value, then use arr[mid] as pivot placed at arr[hi]
+        if (arr[lo] > arr[mid]) { int t = arr[lo]; arr[lo] = arr[mid]; arr[mid] = t; }
+        if (arr[lo] > arr[hi])  { int t = arr[lo]; arr[lo] = arr[hi];  arr[hi] = t; }
+        if (arr[mid] > arr[hi]) { int t = arr[mid]; arr[mid] = arr[hi]; arr[hi] = t; }
+        // Move median-of-three pivot to hi for partition
+        int t = arr[mid]; arr[mid] = arr[hi]; arr[hi] = t;
+ 
+        int pivotIndex = partition(arr, lo, hi);
+ 
+        if (pivotIndex == k) {
             return arr[pivotIndex];
         } else if (k < pivotIndex) {
-            return quickSelect(arr, left, pivotIndex - 1, k);
+            return quickselect(arr, lo, pivotIndex - 1, k);
         } else {
-            return quickSelect(arr, pivotIndex + 1, right, k);
+            return quickselect(arr, pivotIndex + 1, hi, k);
         }
     }
-
-    public static void main(String[] args) throws IOException {
-        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
-        int n = Integer.parseInt(br.readLine().trim());
+ 
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int n = sc.nextInt();
         int[] y = new int[n];
         for (int i = 0; i < n; i++) {
-            y[i] = Integer.parseInt(br.readLine().trim());
+            y[i] = sc.nextInt();
         }
-
-        // The median minimizes sum of absolute deviations
-        // For n elements, the lower median is at index (n-1)/2
+ 
+        // The optimal position is the median of y-coordinates.
+        // For even n, either of the two middle values is valid; we pick the lower median.
         int medianIndex = (n - 1) / 2;
-        int result = quickSelect(y, 0, n - 1, medianIndex);
-
+        int result = quickselect(y, 0, n - 1, medianIndex);
+ 
         System.out.println(result);
     }
 }
